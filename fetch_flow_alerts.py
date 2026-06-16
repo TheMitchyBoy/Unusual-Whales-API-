@@ -7,9 +7,23 @@ import os
 import sys
 import time
 from datetime import datetime, timedelta
+from pathlib import Path
 
 import psycopg2
 import requests
+
+SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS uw_history (
+    id SERIAL PRIMARY KEY,
+    raw_json JSONB NOT NULL,
+    date DATE NOT NULL,
+    content_hash TEXT NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (date, content_hash)
+);
+
+CREATE INDEX IF NOT EXISTS idx_uw_history_date ON uw_history (date);
+"""
 
 BASE_URL = "https://api.unusualwhales.com/api/stock/{ticker}/flow-alerts"
 DEFAULT_TICKER = "SPX"
@@ -20,6 +34,15 @@ DEFAULT_LIMIT = 200
 def alert_hash(item: dict) -> str:
     payload = json.dumps(item, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()
+
+
+def ensure_schema(conn) -> None:
+    schema_path = Path(__file__).resolve().parent / "schema.sql"
+    schema_sql = schema_path.read_text() if schema_path.is_file() else SCHEMA_SQL
+
+    with conn.cursor() as cur:
+        cur.execute(schema_sql)
+    conn.commit()
 
 
 def get_headers() -> dict[str, str]:
@@ -47,6 +70,8 @@ def fetch_and_store(
     inserted = 0
 
     with psycopg2.connect(database_url) as conn:
+        ensure_schema(conn)
+
         with conn.cursor() as cur:
             for i in range(days):
                 date = (datetime.now() - timedelta(days=i)).strftime("%Y-%m-%d")

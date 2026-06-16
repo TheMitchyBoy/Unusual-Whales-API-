@@ -4,11 +4,7 @@ Backfill SPX (or any ticker) flow alerts from the [Unusual Whales API](https://a
 
 ## Setup
 
-1. Create a PostgreSQL database and apply the schema:
-
-```bash
-psql "$DATABASE_URL" -f schema.sql
-```
+1. Create a PostgreSQL database (schema is applied automatically on first run, or manually via `psql "$DATABASE_URL" -f schema.sql`).
 
 2. Install dependencies:
 
