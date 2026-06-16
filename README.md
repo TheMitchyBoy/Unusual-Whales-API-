@@ -19,6 +19,8 @@ pip install -r requirements.txt
 
 ## Usage
 
+### Flow alerts
+
 Fetch the last 91 days of SPX flow alerts (default):
 
 ```bash
@@ -27,18 +29,31 @@ export DATABASE_URL=postgresql://user:pass@localhost:5432/unusual_whales
 python fetch_flow_alerts.py
 ```
 
+### Periscope (spot GEX exposure)
+
+Fetch Periscope-style market maker exposure data (minute-level and strike-level spot GEX):
+
+```bash
+python fetch_periscope.py
+```
+
 Optional environment variables:
 
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `TICKER` | `SPX` | Stock/index ticker |
 | `DAYS` | `91` | Number of past days to fetch |
-| `LIMIT` | `200` | Max alerts per day (API max: 200) |
+| `LIMIT` | `200` | Max flow alerts per day (API max: 200) |
+| `PAGE_LIMIT` | `500` | Max strike rows per API page for periscope backfill |
 
 ## Database
 
-Rows are stored in `uw_history` with the full alert JSON in `raw_json`, the query date in `date`, and a `content_hash` for deduplication. Re-running the script skips duplicates via `ON CONFLICT DO NOTHING`.
+- **`uw_history`** — flow alert JSON in `raw_json`, query date in `date`, plus `content_hash` for deduplication
+- **`uw_periscope`** — Periscope / spot GEX exposure JSON in `raw_json`, with `date`, `ticker`, and `endpoint` (`spot-exposures` or `spot-exposures/strike`)
 
-## API endpoint
+Re-running either script skips duplicates via `ON CONFLICT DO NOTHING`.
 
-This script uses `GET /api/stock/{ticker}/flow-alerts` with a `date` query parameter, matching the backfill pattern for historical flow alert data.
+## API endpoints
+
+- Flow alerts: `GET /api/stock/{ticker}/flow-alerts?date=...`
+- Periscope data: `GET /api/stock/{ticker}/spot-exposures?date=...` and `GET /api/stock/{ticker}/spot-exposures/strike?date=...`
