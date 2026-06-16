@@ -37,6 +37,22 @@ Fetch Periscope-style market maker exposure data (minute-level and strike-level 
 python fetch_periscope.py
 ```
 
+### Both tables
+
+Populate `uw_history` and `uw_periscope` in one run:
+
+```bash
+python run_backfill.py
+```
+
+Verify data landed:
+
+```sql
+SELECT COUNT(*) FROM uw_history;
+SELECT COUNT(*) FROM uw_periscope;
+SELECT endpoint, COUNT(*) FROM uw_periscope GROUP BY endpoint;
+```
+
 Optional environment variables:
 
 | Variable | Default | Description |
