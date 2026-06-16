@@ -130,3 +130,9 @@ if __name__ == "__main__":
     days = int(os.getenv("DAYS", DEFAULT_DAYS))
     limit = int(os.getenv("LIMIT", DEFAULT_LIMIT))
     fetch_and_store(ticker=ticker, days=days, limit=limit)
+
+    if os.getenv("SKIP_PERISCOPE", "").lower() not in ("1", "true", "yes"):
+        from fetch_periscope import fetch_and_store as fetch_periscope_store
+
+        page_limit = int(os.getenv("PAGE_LIMIT", "500"))
+        fetch_periscope_store(ticker=ticker, days=days, page_limit=page_limit)

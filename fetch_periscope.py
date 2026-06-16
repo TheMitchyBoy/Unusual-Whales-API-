@@ -33,20 +33,36 @@ def insert_rows(cur, ticker: str, endpoint: str, date: str, items: list[dict]) -
     return inserted
 
 
-def fetch_spot_exposures(headers: dict, ticker: str, date: str) -> list[dict]:
-    response = requests.get(
-        f"{API_BASE.format(ticker=ticker)}/spot-exposures",
-        headers=headers,
-        params={"date": date},
-        timeout=30,
-    )
-    if not response.ok:
-        print(
-            f"{date} spot-exposures: request failed ({response.status_code})",
-            file=sys.stderr,
-        )
+def request_json(
+    url: str,
+    headers: dict,
+    params: dict,
+    label: str,
+) -> list[dict]:
+    for attempt in range(5):
+        response = requests.get(url, headers=headers, params=params, timeout=30)
+        if response.ok:
+            return response.json().get("data", [])
+
+        if response.status_code == 429 and attempt < 4:
+            wait = 2 ** attempt
+            print(f"{label}: rate limited, retrying in {wait}s", file=sys.stderr)
+            time.sleep(wait)
+            continue
+
+        print(f"{label}: request failed ({response.status_code})", file=sys.stderr)
         return []
-    return response.json().get("data", [])
+
+    return []
+
+
+def fetch_spot_exposures(headers: dict, ticker: str, date: str) -> list[dict]:
+    return request_json(
+        f"{API_BASE.format(ticker=ticker)}/spot-exposures",
+        headers,
+        {"date": date},
+        f"{date} spot-exposures",
+    )
 
 
 def fetch_spot_exposures_by_strike(
@@ -59,21 +75,15 @@ def fetch_spot_exposures_by_strike(
     page = 0
 
     while True:
-        response = requests.get(
+        batch = request_json(
             f"{API_BASE.format(ticker=ticker)}/spot-exposures/strike",
-            headers=headers,
-            params={"date": date, "limit": page_limit, "page": page},
-            timeout=30,
+            headers,
+            {"date": date, "limit": page_limit, "page": page},
+            f"{date} spot-exposures/strike page {page}",
         )
-        if not response.ok:
-            print(
-                f"{date} spot-exposures/strike page {page}: "
-                f"request failed ({response.status_code})",
-                file=sys.stderr,
-            )
+        if not batch:
             break
 
-        batch = response.json().get("data", [])
         items.extend(batch)
         if len(batch) < page_limit:
             break

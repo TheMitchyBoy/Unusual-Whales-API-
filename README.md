@@ -19,9 +19,19 @@ pip install -r requirements.txt
 
 ## Usage
 
-### Flow alerts
+On deploy, `run_backfill.py` (or `fetch_flow_alerts.py`) loads **both** tables automatically.
 
-Fetch the last 91 days of SPX flow alerts (default):
+### Flow alerts + periscope (recommended)
+
+```bash
+export UW_API_KEY=your_key
+export DATABASE_URL=postgresql://user:pass@localhost:5432/unusual_whales
+python run_backfill.py
+```
+
+`fetch_flow_alerts.py` also runs the periscope backfill after flow alerts unless you set `SKIP_PERISCOPE=1`.
+
+### Flow alerts only
 
 ```bash
 export UW_API_KEY=your_key
@@ -29,9 +39,7 @@ export DATABASE_URL=postgresql://user:pass@localhost:5432/unusual_whales
 python fetch_flow_alerts.py
 ```
 
-### Periscope (spot GEX exposure)
-
-Fetch Periscope-style market maker exposure data (minute-level and strike-level spot GEX):
+### Periscope only
 
 ```bash
 python fetch_periscope.py
@@ -39,10 +47,28 @@ python fetch_periscope.py
 
 ### Both tables
 
-Populate `uw_history` and `uw_periscope` in one run:
+```bash
+python run_backfill.py
+```
+
+### Deploy (Railway / Render / Docker)
+
+Set environment variables in your host dashboard:
+
+- `UW_API_KEY`
+- `DATABASE_URL`
+
+Start command (any of these work):
 
 ```bash
 python run_backfill.py
+```
+
+Docker:
+
+```bash
+docker build -t unusual-whales .
+docker run --env-file .env unusual-whales
 ```
 
 Verify data landed:
